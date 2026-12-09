@@ -40,10 +40,17 @@ from datetime import datetime
 from enum import Enum
 from typing import Any, Optional
 
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, DateTime
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy import Index, String, UniqueConstraint, text
 from sqlmodel import Field, SQLModel
+
+
+#: Every timestamp column is TIMESTAMP WITHOUT TIME ZONE holding naive UTC, as the
+#: migrations create it. Named explicitly since 0.20.1: SQLModel 0.0.45 maps a plain
+#: ``datetime`` field to its aware-only ``UTCDateTime``, which refuses the naive
+#: ``utcnow()`` values this package writes and would read aware values back.
+_NAIVE = DateTime(timezone=False)
 
 
 # ── enums (stored as plain VARCHAR — native_enum=False) ──────────────────────
@@ -187,15 +194,15 @@ class Notification(SQLModel, table=True):
     data: Optional[dict[str, Any]] = Field(
         default=None, sa_column=Column(JSON, nullable=True)
     )
-    read_at: Optional[datetime] = None
+    read_at: Optional[datetime] = Field(default=None, sa_type=_NAIVE)
     # Dealt with — out of the recipient's inbox. A separate axis from `read_at`:
     # reading is seeing, archiving is finishing, and a host may well want an
     # action notification to survive being read (Teamy TEAMY-692 does).
-    archived_at: Optional[datetime] = None
+    archived_at: Optional[datetime] = Field(default=None, sa_type=_NAIVE)
     # Reserved for auto-clearing `action` notifications when the underlying task
     # completes. Deliberately unused: Teamy weighed it for TEAMY-692 and chose
     # the archive gesture instead, so nothing writes this column today.
-    resolved_at: Optional[datetime] = None
+    resolved_at: Optional[datetime] = Field(default=None, sa_type=_NAIVE)
     #: The recipient's language at emit time, as a BCP-47 tag.
     #:
     #: Stamped HERE rather than resolved at dispatch, and that is the whole
@@ -208,7 +215,7 @@ class Notification(SQLModel, table=True):
     #: ``None`` means the host wired no resolver, which an adapter should read
     #: as "render in the deployment default" rather than as an error.
     locale: Optional[str] = Field(default=None, max_length=16)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
 
 
 class NotificationDelivery(SQLModel, table=True):
@@ -241,8 +248,8 @@ class NotificationDelivery(SQLModel, table=True):
     attempts: int = Field(default=0)
     # When the row was CAS-claimed (status → sending); a claim older than
     # ``service.STALE_CLAIM_SECONDS`` belongs to a crashed pass and reclaims.
-    claimed_at: Optional[datetime] = None
-    sent_at: Optional[datetime] = None
+    claimed_at: Optional[datetime] = Field(default=None, sa_type=_NAIVE)
+    sent_at: Optional[datetime] = Field(default=None, sa_type=_NAIVE)
     last_error: Optional[str] = None
 
 
@@ -287,8 +294,8 @@ class NotificationTopic(SQLModel, table=True):
     # Enforced by U-3's preference API, carried here so admin UI can read it.
     user_configurable: bool = True
     sort_order: int = 0
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
+    updated_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
 
 
 class NotificationImportance(SQLModel, table=True):
@@ -341,8 +348,8 @@ class NotificationImportance(SQLModel, table=True):
     emails_by_default: bool = False
     #: Display order, quiet end first. Never a routing input; see the docstring.
     rank: int = 0
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
+    updated_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
 
 
 class NotificationChannelPolicy(SQLModel, table=True):
@@ -404,5 +411,5 @@ class NotificationChannelPolicy(SQLModel, table=True):
     channel: str  # "in_app", "email", "teams", …
     enabled: bool = True
     mandatory: bool = False  # exempt from user preference narrowing (U-3)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)
+    updated_at: datetime = Field(default_factory=datetime.utcnow, sa_type=_NAIVE)

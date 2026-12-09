@@ -5,6 +5,15 @@ Pre-1.0, a breaking change bumps the **minor**.
 
 Release procedure and the historical tag mapping: [`RELEASING.md`](../../RELEASING.md).
 
+## 0.20.1
+
+SQLModel up to 0.0.50 (`sqlmodel>=0.0.21,<0.0.51`, was `<0.0.45`), which also lets a host run SQLAlchemy 2.1 without overriding SQLModel's own cap. Fix only: no schema, migration or API change, and nothing a host configures changes.
+
+- **Every timestamp column names its type**, `DateTime(timezone=False)`: `created_at`, `updated_at`, `read_at`, `archived_at`, `resolved_at`, `claimed_at` and `sent_at` on the five tables. SQLModel 0.0.45 maps a plain `datetime` field to its aware-only `UTCDateTime`, which refuses the naive `utcnow()` values the package writes into the `TIMESTAMP WITHOUT TIME ZONE` columns its migrations create (104 of the suite's tests failed on 0.0.50), and reads values back aware. Named explicitly, the columns keep the storage and the naive values they always had, on every SQLModel release from 0.0.21.
+- `tests/test_naive_timestamps.py` holds it: every timestamp column is a naive `DateTime`, and a naive value goes in and comes back naive.
+
+Checked on SQLite and on Postgres 16 as a `NOBYPASSRLS` role (`ASAS_REQUIRE_RLS=1`), with SQLModel 0.0.44 on SQLAlchemy 2.0 and 0.0.50 on SQLAlchemy 2.1, and on SQLite with the 0.0.21 floor.
+
 ## 0.20.0 (unreleased)
 
 ### The opaque-identity line joins main
