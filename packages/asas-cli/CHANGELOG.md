@@ -5,6 +5,11 @@ Pre-1.0, a breaking change bumps the **minor**.
 
 Release procedure and the historical tag mapping: [`RELEASING.md`](../../RELEASING.md).
 
+## 0.1.9 (unreleased)
+
+- The offline fallback pin for `asas-notifications` moves to `v0.20.1`, the
+  release that runs on SQLModel up to 0.0.50.
+
 ## 0.1.8 (unreleased)
 
 - The offline fallback pin for `asas-agent` moves to `v0.4.0`, the release with
