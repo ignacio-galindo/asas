@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "asas-agent"
-version = "0.6.3"
+version = "0.7.0"
 description = "Asas agent framework: agents on the OpenAI Agents SDK, released whole under the hash of their content, with skills as playbooks, run contracts a durable host can replay, and procedure evals run four times on a measured gateway. Independent of Temporal; a host hosts the runs."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -18,7 +18,7 @@ classifiers = [
 dependencies = [
     # One minor at a time: the SDK's private surface moves between minors, and a host
     # upgrades the SDK and anything built on it (a Temporal integration) together.
-    "openai-agents>=0.22,<0.23",
+    "openai-agents>=0.26,<0.27",
     # Imported directly by the eval models (the client, its throttle error); the
     # version is the one openai-agents requires.
     "openai",
@@ -49,3 +49,11 @@ packages = ["src/asas_agent"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.uv]
+# The two Langfuse extras pin different SDK majors (and `dev` tests the OpenTelemetry
+# one), so uv.lock resolves them as alternatives rather than together.
+conflicts = [
+    [{ extra = "langfuse" }, { extra = "langfuse-otel" }],
+    [{ extra = "langfuse" }, { extra = "dev" }],
+]

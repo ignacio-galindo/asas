@@ -5,6 +5,19 @@ Pre-1.0, a breaking change bumps the **minor**.
 
 Release procedure and the historical tag mapping: [`RELEASING.md`](../../RELEASING.md).
 
+## 0.7.0
+
+The OpenAI Agents SDK line moves from 0.22 to 0.26 (`openai-agents>=0.26,<0.27`), which also lets a host take `websockets` 17. A host upgrades the SDK with this release, hence the minor; nothing a host configures or calls changes, and no code in the package changed.
+
+What was checked against the SDK's 0.23 to 0.26 release notes and source:
+
+- **Model settings.** 0.25 lets a model choose its own implicit settings (`Model.get_default_model_settings`, `_get_request_settings`). `run_agent` always passes the release's `model_settings` explicitly, so the implicit path never runs and `GuardedModel` needs neither hook.
+- **Tool failures.** 0.23 redacts the default tool failure message and 0.24 adds `RunConfig.tool_error_formatter`. Every tool here keeps its explicit `None` failure function, so an exception (the ask, the budget) still ends the run instead of reaching the model.
+- **Tracing.** `GenerationSpanData.export()` adds an optional `tools` key and `ModelSettings.to_traceable_dict` keeps only traced fields; both processors read the keys they read before. `TraceProvider.is_disabled` is new for custom providers; the package uses the default provider.
+- `uv.lock` resolves again: `[tool.uv] conflicts` declares the `langfuse` extra (SDK 2.x) an alternative to `langfuse-otel` and `dev` (SDK 3 and later), as the README already says.
+
+The suite passes on 0.26.2 with either extra: 127 passed (`dev`, `langfuse-otel`) and 106 (`langfuse`), as on 0.22.3.
+
 ## 0.6.3
 
 A generation's cost is the model's real price, and a trace with a failure reads as failed. Fix only: nothing a host configures changes.
